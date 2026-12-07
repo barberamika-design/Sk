@@ -214,7 +214,7 @@
     <div id="home-albums-preview" class="album-grid">
       <div class="card" style="grid-column: 1 / -1; text-align:center; padding: 20px;">
         <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 10px;">Carrega la carpeta de música per explorar la discografia en mosaic.</p>
-        <button class="btn" onclick="document.getElementById('folder-input').click()">📂 Carregar discografia (MP3)</button>
+        <button class="btn" onclick="pickMusicFolder()">📂 Carregar discografia (MP3)</button>
       </div>
     </div>
   </section>
@@ -223,7 +223,7 @@
   <section id="tab-music" class="tab-view">
     <div class="section-title">
       <span id="music-header-title">DISCOGRAFIA</span>
-      <button class="btn-outline" style="padding: 5px 10px; border-radius: 8px; font-size: 0.72rem; font-weight:700; cursor:pointer;" onclick="document.getElementById('folder-input').click()">📂 Canviar carpeta</button>
+      <button class="btn-outline" style="padding: 5px 10px; border-radius: 8px; font-size: 0.72rem; font-weight:700; cursor:pointer;" onclick="pickMusicFolder()">📂 Canviar carpeta</button>
     </div>
 
     <input type="file" id="folder-input" webkitdirectory directory multiple accept="audio/*" style="display:none" />
@@ -247,7 +247,7 @@
       <div class="album-grid" id="album-grid">
         <div class="card" style="grid-column: 1 / -1; text-align:center; padding: 28px;">
           <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 12px;">Encara no has seleccionat cap carpeta amb la discografia MP3.</p>
-          <button class="btn" onclick="document.getElementById('folder-input').click()">📂 Seleccionar carpeta de música</button>
+          <button class="btn" onclick="pickMusicFolder()">📂 Seleccionar carpeta de música</button>
         </div>
       </div>
     </div>
@@ -721,9 +721,51 @@
     }
     return arr;
   }
+  // --- MEMÒRIA PERMANENT DE LA CARPETA SD (INDEXEDDB + FILE SYSTEM ACCESS) ---
+  function openFolderDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open('StayZoneMusicDB', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('handles');
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
 
-  document.getElementById('folder-input').addEventListener('change', async (e) => {
-    const files = Array.from(e.target.files).filter(f => f.type.startsWith('audio/') || f.name.toLowerCase().endsWith('.mp3'));
+  async function saveDirectoryHandle(handle) {
+    const db = await openFolderDB();
+    const tx = db.transaction('handles', 'readwrite');
+    tx.objectStore('handles').put(handle, 'sdMusicFolder');
+  }
+
+  async function getSavedDirectoryHandle() {
+    const db = await openFolderDB();
+    return new Promise((resolve) => {
+      const tx = db.transaction('handles', 'readonly');
+      const req = tx.objectStore('handles').get('sdMusicFolder');
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    });
+  }
+
+  async function readFilesFromDirectoryHandle(dirHandle) {
+    const collected = [];
+    async function scan(handle, path = '') {
+      for await (const entry of handle.values()) {
+        if (entry.kind === 'file' && (entry.name.toLowerCase().endsWith('.mp3') || entry.name.toLowerCase().endsWith('.m4a'))) {
+          const file = await entry.getFile();
+          Object.defineProperty(file, 'webkitRelativePath', { value: path + '/' + entry.name });
+          collected.push(file);
+        } else if (entry.kind === 'directory') {
+          await scan(entry, path + '/' + entry.name);
+        }
+      }
+    }
+    await scan(dirHandle, dirHandle.name);
+    return collected;
+  }
+
+  async function processLoadedMp3Files(rawFiles) {
+    const files = Array.from(rawFiles).filter(f => f.type.startsWith('audio/') || f.name.toLowerCase().endsWith('.mp3'));
     if (!files.length) return alert("No s'han trobat arxius MP3 en aquesta carpeta.");
 
     document.getElementById('album-grid').innerHTML = `<p style="grid-column:1/-1; text-align:center; padding:30px; color:var(--red);">Llegint discografia i caràtules (${files.length} cançons)...</p>`;
@@ -752,7 +794,50 @@
       activeQueue = [...allTracks];
       playFromQueue(0, false);
     }
+  }
+
+  async function pickMusicFolder() {
+    if ('showDirectoryPicker' in window) {
+      try {
+        const dirHandle = await window.showDirectoryPicker({ mode: 'read' });
+        await saveDirectoryHandle(dirHandle);
+        const files = await readFilesFromDirectoryHandle(dirHandle);
+        processLoadedMp3Files(files);
+        return;
+      } catch (err) {
+        if (err.name === 'AbortError') return;
+      }
+    }
+    document.getElementById('folder-input').click();
+  }
+
+  async function reconnectSavedFolder() {
+    const handle = await getSavedDirectoryHandle();
+    if (!handle) return pickMusicFolder();
+    const perm = await handle.requestPermission({ mode: 'read' });
+    if (perm === 'granted') {
+      const files = await readFilesFromDirectoryHandle(handle);
+      processLoadedMp3Files(files);
+    }
+  }
+
+  document.getElementById('folder-input').addEventListener('change', (e) => {
+    processLoadedMp3Files(e.target.files);
   });
+
+  window.addEventListener('DOMContentLoaded', async () => {
+    const saved = await getSavedDirectoryHandle();
+    if (saved) {
+      const btnHtml = `
+        <div class="card" style="grid-column: 1 / -1; text-align:center; padding: 20px;">
+          <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 10px;">Carpeta desada: <strong>${saved.name}</strong></p>
+          <button class="btn" onclick="reconnectSavedFolder()">⚡ Carregar discografia (${saved.name})</button>
+        </div>`;
+      document.getElementById('home-albums-preview').innerHTML = btnHtml;
+      document.getElementById('album-grid').innerHTML = btnHtml;
+    }
+  });
+
 
   function renderAlbumsMosaic() {
     const albumNames = Object.keys(albumsMap);
