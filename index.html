@@ -18,7 +18,8 @@
       --text: #fafafa;
       --muted: #9ca3af;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
     body { background: var(--bg); color: var(--text); padding-bottom: 155px; overflow-x: hidden; }
     .container { max-width: 960px; margin: 0 auto; padding: 0 16px; }
 
@@ -157,6 +158,76 @@
     @keyframes beatAnim { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
     @keyframes spinCompass { 0% { transform: rotate(-18deg); } 50% { transform: rotate(18deg); } 100% { transform: rotate(-18deg); } }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+        /* Mini-editor de retall circular per als membres */
+    .crop-viewport {
+      width: 240px; height: 240px; margin: 14px auto;
+      border-radius: 50%; overflow: hidden; position: relative;
+      border: 3px solid var(--red); background: #08080a;
+      box-shadow: 0 0 24px rgba(225, 29, 72, 0.35);
+      touch-action: none; cursor: grab;
+    }
+    .crop-viewport:active { cursor: grabbing; }
+    .crop-viewport img {
+      position: absolute; top: 0; left: 0;
+      transform-origin: 0 0; user-select: none; -webkit-user-drag: none;
+      max-width: none; max-height: none;
+    }
+    .crop-controls { display: flex; align-items: center; gap: 10px; margin: 12px 0 16px; }
+    .crop-controls input[type="range"] { flex: 1; accent-color: var(--red); }
+    /* Galeria personal de cada membre amb vora vermella degradada */
+    .member-gallery-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin: 14px 0 8px; padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .member-gallery-title {
+      font-size: 0.72rem; font-weight: 800; letter-spacing: 1px;
+      color: var(--muted); text-transform: uppercase;
+    }
+        .gallery-actions { display: flex; gap: 6px; align-items: center; }
+    .btn-add-mini {
+      width: 26px; height: 26px; border-radius: 8px; border: none;
+      background: linear-gradient(135deg, rgba(225, 29, 72, 0.85), rgba(136, 19, 55, 0.65));
+      color: #ffffff; font-size: 1rem; font-weight: 800; line-height: 1;
+      display: grid; place-items: center; cursor: pointer;
+      box-shadow: 0 2px 10px rgba(225, 29, 72, 0.35);
+      transition: transform 0.15s, box-shadow 0.2s;
+    }
+    .btn-add-mini.active-del {
+      background: #ffffff; color: #e11d48;
+      box-shadow: 0 0 14px rgba(255, 255, 255, 0.7);
+    }
+    .gallery-photo-frame.delete-mode {
+      animation: pulse 1s infinite;
+      border: 1px dashed #ffffff;
+    }
+
+    .member-gallery-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      margin-bottom: 14px;
+    }
+    .gallery-photo-frame {
+      position: relative; aspect-ratio: 1 / 1; border-radius: 12px; padding: 2px;
+      background: linear-gradient(135deg, rgba(225, 29, 72, 0.85), rgba(225, 29, 72, 0.15) 55%, rgba(255, 100, 130, 0.55));
+      box-shadow: 0 4px 14px rgba(225, 29, 72, 0.22);
+      cursor: pointer; overflow: hidden;
+    }
+    .gallery-photo-frame img {
+      width: 100%; height: 100%; object-fit: cover;
+      border-radius: 10px; display: block;
+    }
+    
+
+    /* Visor de foto sencera */
+    .full-photo-box {
+      max-width: 92vw; max-height: 82vh; border-radius: 16px; padding: 3px;
+      background: linear-gradient(135deg, rgba(225, 29, 72, 0.9), rgba(225, 29, 72, 0.2) 50%, rgba(255, 110, 140, 0.7));
+      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.9);
+    }
+    .full-photo-box img {
+      max-width: 100%; max-height: 78vh; border-radius: 13px; display: block;
+    }
+
   </style>
 </head>
 <body>
@@ -326,6 +397,19 @@
 
     <div class="section-title"><span>FITXES COMPLETES DELS 8 MEMBRES</span></div>
     <div id="profiles-list" style="display:grid; grid-template-columns: 1fr; gap: 12px;"></div>
+        <!-- Galeria de Grup -->
+    <div class="card" style="margin-top: 14px;">
+      <div class="member-gallery-header" style="margin-top: 0; padding-top: 0; border-top: none;">
+        <span class="member-gallery-title" id="group-gallery-label">Galeria Stray Kids</span>
+        <div class="gallery-actions">
+          <button class="btn-add-mini" id="btn-del-group-gallery" onclick="toggleGroupGalleryDeleteMode()" title="Esborrar fotos">－</button>
+          <button class="btn-add-mini" onclick="document.getElementById('group-gallery-input').click()" title="Afegir foto">＋</button>
+        </div>
+      </div>
+      <input type="file" id="group-gallery-input" accept="image/*" style="display:none" />
+      <div class="member-gallery-grid" id="group-gallery-grid" style="margin-bottom: 0;"></div>
+    </div>
+
   </section>
 
 </div>
@@ -345,6 +429,18 @@
       <h4>Curiositat / Anècdota</h4>
       <p id="m-fact"></p>
     </div>
+           <!-- Galeria personal de fotos del membre -->
+    <div class="member-gallery-header">
+      <span class="member-gallery-title" id="gallery-title-label">Galeria personal</span>
+      <div class="gallery-actions">
+        <button class="btn-add-mini" id="btn-del-gallery" onclick="toggleGalleryDeleteMode()" title="Esborrar fotos">－</button>
+        <button class="btn-add-mini" onclick="document.getElementById('member-gallery-input').click()" title="Afegir foto">＋</button>
+      </div>
+    </div>
+
+    <input type="file" id="member-gallery-input" accept="image/*" style="display:none" />
+    <div class="member-gallery-grid" id="member-gallery-grid"></div>
+
     <input type="file" id="member-photo-input" accept="image/*" style="display:none" />
     <button class="btn btn-outline" style="margin-bottom: 8px;" onclick="document.getElementById('member-photo-input').click()">📷 Posar foto des de la galeria / SD</button>
     <button class="btn" onclick="document.getElementById('member-modal').classList.remove('open')">Tancar</button>
@@ -385,6 +481,37 @@
     </div>
 
     <button class="btn" onclick="document.getElementById('skz-history-modal').classList.remove('open')">Tancar</button>
+  </div>
+</div>
+<!-- MODAL MINI-EDITOR DE FOTO DE MEMBRE -->
+<div class="modal" id="crop-modal">
+  <div class="modal-card" style="text-align: center;" onclick="event.stopPropagation()">
+    <h3 style="color: var(--red); margin-bottom: 4px;">AJUSTA LA FOTO</h3>
+    <p style="font-size: 0.78rem; color: var(--muted);">Arrossega la imatge amb el dit i ajusta el zoom</p>
+
+    <div class="crop-viewport" id="crop-viewport">
+      <img id="crop-img" src="" alt="Previsualització" />
+    </div>
+
+    <div class="crop-controls">
+      <span style="font-size: 0.85rem;">➖</span>
+      <input type="range" id="crop-zoom" min="1" max="3.5" step="0.05" value="1" oninput="updateCropZoom(this.value)" />
+      <span style="font-size: 0.85rem;">➕</span>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+      <button class="btn btn-outline" onclick="closeCropModal()">Cancel·lar</button>
+      <button class="btn" onclick="saveCroppedAvatar()">✔ Guardar foto</button>
+    </div>
+  </div>
+</div>
+<!-- VISOR DE FOTO SENCERA -->
+<div class="modal" id="full-photo-modal" onclick="this.classList.remove('open')">
+  <div style="text-align:center;" onclick="event.stopPropagation()">
+    <div class="full-photo-box">
+      <img id="full-photo-img" src="" alt="Foto ampliada" />
+    </div>
+    <button class="btn" style="margin-top: 12px; width: auto; padding: 8px 24px;" onclick="document.getElementById('full-photo-modal').classList.remove('open')">Tancar</button>
   </div>
 </div>
 
@@ -593,43 +720,287 @@
     `;
     document.getElementById('m-bio').textContent = m.bio;
     document.getElementById('m-fact').textContent = m.fact;
+        galleryDeleteMode = false;
+
+    renderMemberGallery();
+
     document.getElementById('member-modal').classList.add('open');
   }
 
-  // Guardar foto personalitzada del membre
+      // --- MINI-EDITOR TÀCTIL DE FOTOS (AVATAR + GALERIA DEL MEMBRE) ---
+  let cropState = { mode: 'avatar', imgW: 0, imgH: 0, baseScale: 1, zoom: 1, x: 0, y: 0, dragging: false, startX: 0, startY: 0 };
+
   document.getElementById('member-photo-input').addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (!file || !selectedMemberId) return;
     const reader = new FileReader();
-    reader.onload = function(ev) {
-      const img = new Image();
-      img.onload = function() {
-        const canvas = document.createElement('canvas');
-        const size = 240;
-        canvas.width = size; canvas.height = size;
-        const ctx = canvas.getContext('2d');
-        const min = Math.min(img.width, img.height);
-        ctx.drawImage(img, (img.width - min)/2, (img.height - min)/2, min, min, 0, 0, size, size);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
-        localStorage.setItem('skz_photo_' + selectedMemberId, dataUrl);
-        renderMembers();
-        openMember(selectedMemberId);
-      };
-      img.src = ev.target.result;
+    reader.onload = (ev) => {
+      openCropModal(ev.target.result, 'avatar');
+      e.target.value = '';
     };
     reader.readAsDataURL(file);
   });
 
+  document.getElementById('member-gallery-input').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file || !selectedMemberId) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      openCropModal(ev.target.result, 'gallery');
+      e.target.value = '';
+    };
+    reader.readAsDataURL(file);
+  });
+
+  function openCropModal(dataUrl, mode = 'avatar') {
+    const img = document.getElementById('crop-img');
+    const zoomInput = document.getElementById('crop-zoom');
+    const viewport = document.getElementById('crop-viewport');
+    cropState.mode = mode;
+    cropState.zoom = 1;
+    zoomInput.value = 1;
+
+        viewport.style.borderRadius = (mode === 'gallery' || mode === 'group') ? '16px' : '50%';
+
+
+    img.onload = () => {
+      const boxSize = 240;
+      cropState.imgW = img.naturalWidth;
+      cropState.imgH = img.naturalHeight;
+      cropState.baseScale = Math.max(boxSize / cropState.imgW, boxSize / cropState.imgH);
+
+      const scaledW = cropState.imgW * cropState.baseScale;
+      const scaledH = cropState.imgH * cropState.baseScale;
+      cropState.x = (boxSize - scaledW) / 2;
+      cropState.y = (boxSize - scaledH) / 2;
+
+      applyCropTransform();
+      document.getElementById('crop-modal').classList.add('open');
+    };
+    img.src = dataUrl;
+  }
+
+  function clampCropPosition() {
+    const boxSize = 240;
+    const totalScale = cropState.baseScale * cropState.zoom;
+    const w = cropState.imgW * totalScale;
+    const h = cropState.imgH * totalScale;
+
+    if (cropState.x > 0) cropState.x = 0;
+    if (cropState.y > 0) cropState.y = 0;
+    if (cropState.x < boxSize - w) cropState.x = boxSize - w;
+    if (cropState.y < boxSize - h) cropState.y = boxSize - h;
+  }
+
+  function applyCropTransform() {
+    clampCropPosition();
+    const img = document.getElementById('crop-img');
+    const totalScale = cropState.baseScale * cropState.zoom;
+    img.style.transform = `translate(${cropState.x}px, ${cropState.y}px) scale(${totalScale})`;
+  }
+
+  function updateCropZoom(newZoom) {
+    const boxSize = 240;
+    const oldScale = cropState.baseScale * cropState.zoom;
+    const newScale = cropState.baseScale * parseFloat(newZoom);
+
+    const centerX = (boxSize / 2 - cropState.x) / oldScale;
+    const centerY = (boxSize / 2 - cropState.y) / oldScale;
+
+    cropState.zoom = parseFloat(newZoom);
+    cropState.x = boxSize / 2 - centerX * newScale;
+    cropState.y = boxSize / 2 - centerY * newScale;
+    applyCropTransform();
+  }
+
+  const cropViewport = document.getElementById('crop-viewport');
+  cropViewport.addEventListener('pointerdown', (e) => {
+    cropState.dragging = true;
+    cropState.startX = e.clientX - cropState.x;
+    cropState.startY = e.clientY - cropState.y;
+    cropViewport.setPointerCapture(e.pointerId);
+  });
+
+  cropViewport.addEventListener('pointermove', (e) => {
+    if (!cropState.dragging) return;
+    cropState.x = e.clientX - cropState.startX;
+    cropState.y = e.clientY - cropState.startY;
+    applyCropTransform();
+  });
+
+  cropViewport.addEventListener('pointerup', () => { cropState.dragging = false; });
+  cropViewport.addEventListener('pointercancel', () => { cropState.dragging = false; });
+
+  function saveCroppedAvatar() {
+    const img = document.getElementById('crop-img');
+    const outputSize = (cropState.mode === 'gallery' || cropState.mode === 'group') ? 600 : 400;
+    const ratio = outputSize / 240;
+    const canvas = document.createElement('canvas');
+    canvas.width = outputSize;
+    canvas.height = outputSize;
+    const ctx = canvas.getContext('2d');
+
+    const totalScale = cropState.baseScale * cropState.zoom * ratio;
+    ctx.drawImage(
+      img,
+      cropState.x * ratio,
+      cropState.y * ratio,
+      cropState.imgW * totalScale,
+      cropState.imgH * totalScale
+    );
+
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+
+        if (cropState.mode === 'group') {
+      const list = JSON.parse(localStorage.getItem('skz_group_gallery') || '[]');
+      list.push(dataUrl);
+      localStorage.setItem('skz_group_gallery', JSON.stringify(list));
+      closeCropModal();
+      renderGroupGallery();
+    } else if (cropState.mode === 'gallery') {
+      const key = 'skz_gallery_' + selectedMemberId;
+      const list = JSON.parse(localStorage.getItem(key) || '[]');
+      list.push(dataUrl);
+      localStorage.setItem(key, JSON.stringify(list));
+      closeCropModal();
+      renderMemberGallery();
+    } else {
+      localStorage.setItem('skz_photo_' + selectedMemberId, dataUrl);
+      closeCropModal();
+      renderMembers();
+      openMember(selectedMemberId);
+    }
+
+  }
+
+  function closeCropModal() {
+    document.getElementById('crop-modal').classList.remove('open');
+  }
+  let galleryDeleteMode = false;
+
+  function toggleGalleryDeleteMode() {
+    galleryDeleteMode = !galleryDeleteMode;
+    renderMemberGallery();
+  }
+
+  function renderMemberGallery() {
+    const grid = document.getElementById('member-gallery-grid');
+    const delBtn = document.getElementById('btn-del-gallery');
+    const titleLabel = document.getElementById('gallery-title-label');
+    if (!grid || !selectedMemberId) return;
+
+    const list = JSON.parse(localStorage.getItem('skz_gallery_' + selectedMemberId) || '[]');
+    if (!list.length) galleryDeleteMode = false;
+
+    if (delBtn) delBtn.classList.toggle('active-del', galleryDeleteMode);
+    if (titleLabel) {
+      titleLabel.textContent = galleryDeleteMode ? 'Toca la foto per esborrar' : 'Galeria personal';
+      titleLabel.style.color = galleryDeleteMode ? 'var(--red)' : 'var(--muted)';
+    }
+
+    if (!list.length) {
+      grid.innerHTML = `<p style="grid-column: 1 / -1; font-size: 0.74rem; color: var(--muted); text-align:center; padding: 8px 0;">Prem ＋ per afegir fotos d'aquest membre</p>`;
+      return;
+    }
+
+    grid.innerHTML = list.map((src, idx) => `
+      <div class="gallery-photo-frame ${galleryDeleteMode ? 'delete-mode' : ''}" onclick="handleGalleryPhotoClick(${idx})">
+        <img src="${src}" alt="Foto ${idx + 1}" />
+      </div>
+    `).join('');
+  }
+
+  function handleGalleryPhotoClick(idx) {
+    if (galleryDeleteMode) {
+      const key = 'skz_gallery_' + selectedMemberId;
+      const list = JSON.parse(localStorage.getItem(key) || '[]');
+      list.splice(idx, 1);
+      localStorage.setItem(key, JSON.stringify(list));
+      renderMemberGallery();
+    } else {
+      const list = JSON.parse(localStorage.getItem('skz_gallery_' + selectedMemberId) || '[]');
+      if (!list[idx]) return;
+      document.getElementById('full-photo-img').src = list[idx];
+      document.getElementById('full-photo-modal').classList.add('open');
+    }
+  }
+
+  // --- GALERIA DE GRUP (PESTANYA SKZ INFO / TOUR) ---
+  let groupGalleryDeleteMode = false;
+
+  document.getElementById('group-gallery-input').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      openCropModal(ev.target.result, 'group');
+      e.target.value = '';
+    };
+    reader.readAsDataURL(file);
+  });
+
+  function toggleGroupGalleryDeleteMode() {
+    groupGalleryDeleteMode = !groupGalleryDeleteMode;
+    renderGroupGallery();
+  }
+
+  function renderGroupGallery() {
+    const grid = document.getElementById('group-gallery-grid');
+    const delBtn = document.getElementById('btn-del-group-gallery');
+    const titleLabel = document.getElementById('group-gallery-label');
+    if (!grid) return;
+
+    const list = JSON.parse(localStorage.getItem('skz_group_gallery') || '[]');
+    if (!list.length) groupGalleryDeleteMode = false;
+
+    if (delBtn) delBtn.classList.toggle('active-del', groupGalleryDeleteMode);
+    if (titleLabel) {
+      titleLabel.textContent = groupGalleryDeleteMode ? 'Toca la foto per esborrar' : 'Galeria Stray Kids';
+      titleLabel.style.color = groupGalleryDeleteMode ? 'var(--red)' : 'var(--muted)';
+    }
+
+    if (!list.length) {
+      grid.innerHTML = `<p style="grid-column: 1 / -1; font-size: 0.74rem; color: var(--muted); text-align:center; padding: 8px 0;">Prem ＋ per afegir fotos de grup</p>`;
+      return;
+    }
+
+    grid.innerHTML = list.map((src, idx) => `
+      <div class="gallery-photo-frame ${groupGalleryDeleteMode ? 'delete-mode' : ''}" onclick="handleGroupGalleryClick(${idx})">
+        <img src="${src}" alt="Foto grup ${idx + 1}" />
+      </div>
+    `).join('');
+  }
+
+  function handleGroupGalleryClick(idx) {
+    if (groupGalleryDeleteMode) {
+      const list = JSON.parse(localStorage.getItem('skz_group_gallery') || '[]');
+      list.splice(idx, 1);
+      localStorage.setItem('skz_group_gallery', JSON.stringify(list));
+      renderGroupGallery();
+    } else {
+      const list = JSON.parse(localStorage.getItem('skz_group_gallery') || '[]');
+      if (!list[idx]) return;
+      document.getElementById('full-photo-img').src = list[idx];
+      document.getElementById('full-photo-modal').classList.add('open');
+    }
+    
+
+  }
+
+  renderGroupGallery();
+
+
+
   renderMembers();
 
-  // --- 2. LECTOR BINARI NATIU DE METADADES ID3v2 (TÍTOL, ÀLBUM I PORTADA MP3) ---
+    // --- 2. LECTOR BINARI NATIU DE METADADES ID3v2 MILLORAT (FINS A 3MB + UNSYNC) ---
   async function parseID3(file) {
     const fallbackTitle = file.name.replace(/\.mp3$/i, '');
     const pathParts = (file.webkitRelativePath || '').split('/');
     const folderAlbum = pathParts.length > 2 ? pathParts[pathParts.length - 2] : 'Stray Kids';
 
     try {
-      const slice = file.slice(0, 650000);
+      const slice = file.slice(0, 3000000);
       const buffer = await slice.arrayBuffer();
       const view = new DataView(buffer);
 
@@ -638,10 +1009,19 @@
       }
 
       const majorVersion = view.getUint8(3);
+      const headerFlags = view.getUint8(5);
+      const globalUnsync = (headerFlags & 0x80) !== 0;
       const tagSize = ((view.getUint8(6) & 0x7f) << 21) | ((view.getUint8(7) & 0x7f) << 14) | ((view.getUint8(8) & 0x7f) << 7) | (view.getUint8(9) & 0x7f);
       const limit = Math.min(tagSize + 10, buffer.byteLength);
 
       let offset = 10;
+      if ((headerFlags & 0x40) !== 0) {
+        const extSize = majorVersion === 4
+          ? ((view.getUint8(10) & 0x7f) << 21) | ((view.getUint8(11) & 0x7f) << 14) | ((view.getUint8(12) & 0x7f) << 7) | (view.getUint8(13) & 0x7f)
+          : view.getUint32(10);
+        offset += extSize + (majorVersion === 3 ? 4 : 0);
+      }
+
       let title = fallbackTitle;
       let album = folderAlbum;
       let cover = null;
@@ -651,8 +1031,11 @@
         if (frameId === '\0\0\0\0') break;
 
         let frameSize = majorVersion === 4
-          ? ((view.getUint8(offset+4) & 0x7f) << 21) | ((view.getUint8(offset+5) & 0x7f) << 14) | ((view.getUint8(offset+6) & 0x7f) << 7) | (view.getUint8(offset+7) & 0x7f)
+          ? ((view.getUint8(offset+4) & 0x7f) << 21) | ((view.getUint8(offset+5) & 0x7f) << 14) | ((view.getUint8(offset+6) & 0x7f) << 7) | ((view.getUint8(offset+7) & 0x7f))
           : view.getUint32(offset + 4);
+
+        const frameFlags = view.getUint16(offset + 8);
+        const frameUnsync = globalUnsync || (majorVersion === 4 && (frameFlags & 0x0002) !== 0);
 
         if (frameSize <= 0 || offset + 10 + frameSize > limit) break;
         const dataStart = offset + 10;
@@ -682,8 +1065,17 @@
             p += 1;
           }
           if (p < dataStart + frameSize) {
-            const imgBytes = new Uint8Array(buffer, p, (dataStart + frameSize) - p);
-            const blob = new Blob([imgBytes], { type: mime || 'image/jpeg' });
+            let imgBytes = new Uint8Array(buffer, p, (dataStart + frameSize) - p);
+            if (frameUnsync) {
+              const cleaned = [];
+              for (let i = 0; i < imgBytes.length; i++) {
+                cleaned.push(imgBytes[i]);
+                if (imgBytes[i] === 0xFF && imgBytes[i + 1] === 0x00) i++;
+              }
+              imgBytes = new Uint8Array(cleaned);
+            }
+            const cleanMime = mime.includes('png') ? 'image/png' : 'image/jpeg';
+            const blob = new Blob([imgBytes], { type: cleanMime });
             cover = URL.createObjectURL(blob);
           }
         }
@@ -694,6 +1086,7 @@
       return { title: fallbackTitle, album: folderAlbum, cover: null };
     }
   }
+
 
     // --- 3. GESTIÓ DE DISCOGRAFIA, ALEATORI SENSE REPETICIÓ I PLAYLISTS ---
   let allTracks = [];
