@@ -35,6 +35,21 @@
     .hero h1 span { color: var(--red); text-shadow: 0 0 18px var(--red-glow); }
     .cities { display: flex; justify-content: space-between; margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.08); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.8px; color: var(--muted); }
     .cities .active { color: var(--red); text-shadow: 0 0 8px var(--red-glow); }
+        .hero > * { position: relative; z-index: 2; }
+    .hero-photo {
+      position: absolute !important;
+      top: 0; bottom: 0;
+      left: 34%;   /* Comença entre TOKYO i LA */
+      right: 6%;   /* Acaba cap a la meitat de BCN ★ */
+      background-size: cover;
+      background-position: center 25%;
+      opacity: 0.42;
+      z-index: 1 !important;
+      pointer-events: none;
+      -webkit-mask-image: linear-gradient(to right, transparent 0%, black 26%, black 76%, transparent 100%);
+      mask-image: linear-gradient(to right, transparent 0%, black 26%, black 76%, transparent 100%);
+    }
+
 
     /* Seccions */
     .section-title { display: flex; justify-content: space-between; align-items: center; margin: 20px 0 12px; font-size: 0.8rem; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); }
@@ -140,6 +155,26 @@
     .nav-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
     .nav-btn.active { color: #ffffff; }
     .nav-btn.active svg { filter: drop-shadow(0 0 6px rgba(255,255,255,0.5)); }
+    /* Barra inferior amb scroll horitzontal i interruptor Mode Edició */
+    nav { overflow-x: auto; justify-content: flex-start !important; scrollbar-width: none; }
+    nav::-webkit-scrollbar { display: none; }
+    .nav-btn { flex: 0 0 25% !important; min-width: 25%; }
+
+    .nav-btn.edit-on {
+      color: #22c55e !important;
+      text-shadow: 0 0 12px rgba(34, 197, 94, 0.75);
+    }
+    .nav-btn.edit-on svg {
+      filter: drop-shadow(0 0 6px rgba(34, 197, 94, 0.8));
+    }
+
+    /* Amagar tots els controls d'afegir/esborrar fotos quan el Mode Edició està apagat */
+    body:not(.edit-mode) .gallery-actions,
+    body:not(.edit-mode) .gallery-empty-msg,
+    body:not(.edit-mode) [onclick*="member-photo-input"],
+    body:not(.edit-mode) .avatar-edit-badge {
+      display: none !important;
+    }
 
 
     /* Modals (Perfil Membre i Història SKZ) */
@@ -245,6 +280,7 @@
   <!-- PESTANYA 1: HOME -->
   <section id="tab-home" class="tab-view active">
     <div class="hero">
+            <div class="hero-photo" id="hero-photo"></div>
       <span class="hero-tag">WORLD TOUR 2026–2027</span>
       <h1><span>RUN IT</span><br>WORLD TOUR</h1>
       <p style="font-size: 0.8rem; color: #d4d4d8; margin-top: 6px;">Estadi Olímpic Lluís Companys • 24 Juliol 2027</p>
@@ -479,6 +515,16 @@
       <h4>🐾 L'univers SKZOO</h4>
       <p>El 2020 van presentar els <strong>SKZOO</strong>, vuit avatars animals creats a imatge de cada membre (Wolf Chan, Leebit, DWAEKKI, Jiniret, HAN QUOKKA, BbokAri, PuppyM i FoxI.Ny) que protagonitzen videoclips, marxandatge i concerts.</p>
     </div>
+    <!-- Galeria de Grup dins de SKZ INFO (9a icona) -->
+    <div class="member-gallery-header">
+      <span class="member-gallery-title" id="info-gallery-label">Galeria Stray Kids</span>
+      <div class="gallery-actions">
+        <button class="btn-add-mini" id="btn-del-info-gallery" onclick="toggleInfoGalleryDeleteMode()" title="Esborrar fotos">－</button>
+        <button class="btn-add-mini" onclick="document.getElementById('info-gallery-input').click()" title="Afegir foto">＋</button>
+      </div>
+    </div>
+    <input type="file" id="info-gallery-input" accept="image/*" style="display:none" />
+    <div class="member-gallery-grid" id="info-gallery-grid"></div>
 
     <button class="btn" onclick="document.getElementById('skz-history-modal').classList.remove('open')">Tancar</button>
   </div>
@@ -560,6 +606,15 @@
     <svg viewBox="0 0 24 24"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V9z"/><line x1="15" y1="7" x2="15" y2="17" stroke-dasharray="2 2"/></svg>
     TOUR & SKZ
   </button>
+    <button class="nav-btn" id="btn-toggle-edit-mode" onclick="toggleEditMode()">
+    <svg viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"></circle>
+      <polygon points="16.5 7.5 13.8 13.8 7.5 16.5 10.2 10.2 16.5 7.5" fill="currentColor" stroke="none"></polygon>
+      <circle cx="12" cy="12" r="1.4" fill="#070709" stroke="none"></circle>
+    </svg>
+    EDICIÓ
+  </button>
+
 </nav>
 
 
@@ -760,7 +815,7 @@
     cropState.zoom = 1;
     zoomInput.value = 1;
 
-        viewport.style.borderRadius = (mode === 'gallery' || mode === 'group') ? '16px' : '50%';
+            viewport.style.borderRadius = (mode === 'gallery' || mode === 'group' || mode === 'info') ? '16px' : '50%';
 
 
     img.onload = () => {
@@ -833,7 +888,7 @@
 
   function saveCroppedAvatar() {
     const img = document.getElementById('crop-img');
-    const outputSize = (cropState.mode === 'gallery' || cropState.mode === 'group') ? 600 : 400;
+        const outputSize = (cropState.mode === 'gallery' || cropState.mode === 'group' || cropState.mode === 'info') ? 600 : 400;
     const ratio = outputSize / 240;
     const canvas = document.createElement('canvas');
     canvas.width = outputSize;
@@ -851,7 +906,14 @@
 
     const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
 
-        if (cropState.mode === 'group') {
+            if (cropState.mode === 'info') {
+      const list = JSON.parse(localStorage.getItem('skz_info_gallery') || '[]');
+      list.push(dataUrl);
+      localStorage.setItem('skz_info_gallery', JSON.stringify(list));
+      closeCropModal();
+      renderInfoGallery();
+    } else if (cropState.mode === 'group') {
+
       const list = JSON.parse(localStorage.getItem('skz_group_gallery') || '[]');
       list.push(dataUrl);
       localStorage.setItem('skz_group_gallery', JSON.stringify(list));
@@ -899,7 +961,8 @@
     }
 
     if (!list.length) {
-      grid.innerHTML = `<p style="grid-column: 1 / -1; font-size: 0.74rem; color: var(--muted); text-align:center; padding: 8px 0;">Prem ＋ per afegir fotos d'aquest membre</p>`;
+            grid.innerHTML = `<p class="gallery-empty-msg" style="grid-column: 1 / -1; font-size: 0.74rem; color: var(--muted); text-align:center; padding: 8px 0;">Prem ＋ per afegir fotos d'aquest membre</p>`;
+
       return;
     }
 
@@ -960,7 +1023,8 @@
     }
 
     if (!list.length) {
-      grid.innerHTML = `<p style="grid-column: 1 / -1; font-size: 0.74rem; color: var(--muted); text-align:center; padding: 8px 0;">Prem ＋ per afegir fotos de grup</p>`;
+            grid.innerHTML = `<p class="gallery-empty-msg" style="grid-column: 1 / -1; font-size: 0.74rem; color: var(--muted); text-align:center; padding: 8px 0;">Prem ＋ per afegir fotos de grup</p>`;
+
       return;
     }
 
@@ -989,6 +1053,88 @@
 
   renderGroupGallery();
 
+  // --- GALERIA DE GRUP (9A ICONA: SKZ INFO / HISTÒRIA) ---
+  let infoGalleryDeleteMode = false;
+
+  document.getElementById('info-gallery-input').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      openCropModal(ev.target.result, 'info');
+      e.target.value = '';
+    };
+    reader.readAsDataURL(file);
+  });
+
+  function toggleInfoGalleryDeleteMode() {
+    infoGalleryDeleteMode = !infoGalleryDeleteMode;
+    renderInfoGallery();
+  }
+
+  function renderInfoGallery() {
+    const grid = document.getElementById('info-gallery-grid');
+    const delBtn = document.getElementById('btn-del-info-gallery');
+    const titleLabel = document.getElementById('info-gallery-label');
+    if (!grid) return;
+
+    const list = JSON.parse(localStorage.getItem('skz_info_gallery') || '[]');
+     const bannerPhoto = document.getElementById('hero-photo');
+ if (bannerPhoto) {
+   bannerPhoto.style.backgroundImage = list.length ? `url("${list[0]}")` : 'none';
+ }
+
+    if (!list.length) infoGalleryDeleteMode = false;
+
+    if (delBtn) delBtn.classList.toggle('active-del', infoGalleryDeleteMode);
+    if (titleLabel) {
+      titleLabel.textContent = infoGalleryDeleteMode ? 'Toca la foto per esborrar' : 'Galeria Stray Kids';
+      titleLabel.style.color = infoGalleryDeleteMode ? 'var(--red)' : 'var(--muted)';
+    }
+
+    if (!list.length) {
+            grid.innerHTML = `<p class="gallery-empty-msg" style="grid-column: 1 / -1; font-size: 0.74rem; color: var(--muted); text-align:center; padding: 8px 0;">Prem ＋ per afegir fotos del grup</p>`;
+
+      return;
+    }
+
+    grid.innerHTML = list.map((src, idx) => `
+      <div class="gallery-photo-frame ${infoGalleryDeleteMode ? 'delete-mode' : ''}" onclick="handleInfoGalleryClick(${idx})">
+        <img src="${src}" alt="Foto SKZ ${idx + 1}" />
+      </div>
+    `).join('');
+  }
+
+  function handleInfoGalleryClick(idx) {
+    if (infoGalleryDeleteMode) {
+      const list = JSON.parse(localStorage.getItem('skz_info_gallery') || '[]');
+      list.splice(idx, 1);
+      localStorage.setItem('skz_info_gallery', JSON.stringify(list));
+      renderInfoGallery();
+    } else {
+      const list = JSON.parse(localStorage.getItem('skz_info_gallery') || '[]');
+      if (!list[idx]) return;
+      document.getElementById('full-photo-img').src = list[idx];
+      document.getElementById('full-photo-modal').classList.add('open');
+    }
+  }
+
+  renderInfoGallery();
+  // --- INTERRUPTOR MODE EDICIÓ (BOTÓ BRÚIXOLA SKZ VERD) ---
+  function toggleEditMode() {
+    const isOn = document.body.classList.toggle('edit-mode');
+    const btn = document.getElementById('btn-toggle-edit-mode');
+    if (btn) btn.classList.toggle('edit-on', isOn);
+
+    if (!isOn) {
+      galleryDeleteMode = false;
+      groupGalleryDeleteMode = false;
+      infoGalleryDeleteMode = false;
+      if (typeof renderMemberGallery === 'function') renderMemberGallery();
+      if (typeof renderGroupGallery === 'function') renderGroupGallery();
+      if (typeof renderInfoGallery === 'function') renderInfoGallery();
+    }
+  }
 
 
   renderMembers();
